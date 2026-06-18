@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Qur'an Revision Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Hifz">
+<meta name="theme-color" content="#1C3F6E">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Hanken+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root{
+    --ground:#FBFAF7;
+    --panel:#FFFFFF;
+    --ink:#16202B;
+    --muted:#6B7682;
+    --faint:#9AA3AC;
+    --line:#EAE8E0;
+    --line-cool:#E7E9EC;
+    --lapis:#1C3F6E;
+    --lapis-soft:#34598C;
+    --lapis-wash:#EDF1F7;
+    --gold:#A8842F;
+    --gold-soft:#C6A964;
+    --gold-wash:#F7F0DD;
+    --jade:#2E6A57;
+    --amber:#B97D2E;
+    --rubric:#A23A2C;
+    --rubric-wash:#F8ECEA;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(22,32,43,.04), 0 8px 26px -18px rgba(22,32,43,.22);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 480px at 50% -260px, var(--lapis-wash), transparent 70%),
+      var(--ground);
+    color:var(--ink);
+    font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:840px;margin:0 auto;padding:40px 20px 80px;}
+
+  /* ---------- Header ---------- */
+  header{text-align:center;margin-bottom:30px;}
+  .eyebrow{
+    font-size:11px;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--gold);font-weight:600;margin-bottom:14px;
+  }
+  h1{
+    font-family:'Amiri',serif;font-weight:700;
+    font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0;
+    letter-spacing:.01em;color:var(--ink);
+  }
+  .sub{
+    font-family:'Amiri',serif;font-style:italic;color:var(--muted);
+    font-size:clamp(15px,2.6vw,18px);margin-top:8px;
+  }
+  .ornament{display:flex;align-items:center;justify-content:center;gap:14px;margin:20px auto 0;max-width:300px;}
+  .ornament .ln{height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--gold-soft));}
+  .ornament .ln.r{background:linear-gradient(90deg,var(--gold-soft),transparent);}
+  .ornament svg{flex:none;}
+
+  /* ---------- Stats ---------- */
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;
+  }
+  .stat{padding:18px 14px;text-align:center;border-right:1px solid var(--line);}
+  .stat:last-child{border-right:none;}
+  .stat .num{font-family:'Amiri',serif;font-size:30px;font-weight:700;line-height:1;}
+  .stat .lbl{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:7px;font-weight:600;}
+  .stat.is-strong .num{color:var(--jade);}
+  .stat.is-needs .num{color:var(--amber);}
+  .stat.is-due .num{color:var(--rubric);}
+
+  .progress-wrap{margin-top:14px;padding:0 2px;}
+  .progress-meta{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted);margin-bottom:7px;}
+  .progress-meta b{color:var(--ink);font-weight:600;}
+  .track{height:7px;border-radius:99px;background:#EFEDE6;overflow:hidden;}
+  .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold-soft),var(--gold));transition:width .5s cubic-bezier(.2,.7,.2,1);}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 14px;}
+  .search{flex:1;min-width:180px;position:relative;}
+  .search input{
+    width:100%;padding:10px 12px 10px 36px;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel);font-family:inherit;font-size:14px;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s;
+  }
+  .search input:focus{border-color:var(--lapis-soft);box-shadow:0 0 0 3px var(--lapis-wash);}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--faint);}
+  select.sort{
+    padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
+    font-family:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;outline:none;
+  }
+  select.sort:focus{border-color:var(--lapis-soft);box-shadow:0 0 0 3px var(--lapis-wash);}
+
+  .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin:0 -2px 8px;scrollbar-width:none;}
+  .filters::-webkit-scrollbar{display:none;}
+  .pill{
+    flex:none;padding:7px 13px;border:1px solid var(--line);border-radius:99px;background:var(--panel);
+    font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s;
+  }
+  .pill:hover{border-color:var(--lapis-soft);color:var(--lapis);}
+  .pill.active{background:var(--ink);border-color:var(--ink);color:#fff;}
+  .pill .c{opacity:.6;margin-left:5px;font-variant-numeric:tabular-nums;}
+
+  /* ---------- Schedule note ---------- */
+  .schedule{margin:2px 0 16px;}
+  .sched-toggle{background:none;border:none;color:var(--muted);font-family:inherit;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:2px 0;}
+  .sched-toggle:hover{color:var(--lapis);}
+  .sched-toggle svg{transition:transform .2s;}
+  .sched-toggle.open svg{transform:rotate(180deg);}
+  .sched-body{display:none;margin-top:12px;padding:16px;background:var(--lapis-wash);border:1px solid var(--line-cool);border-radius:12px;}
+  .sched-body.open{display:block;}
+  .sched-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--ink);}
+  .sched-row + .sched-row{margin-top:10px;}
+  .sched-row input{width:62px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px;text-align:center;color:var(--ink);outline:none;}
+  .sched-row input:focus{border-color:var(--lapis-soft);box-shadow:0 0 0 3px #fff;}
+  .sched-row .tag{display:inline-flex;align-items:center;gap:6px;font-weight:600;}
+
+  /* ---------- List ---------- */
+  .list{display:flex;flex-direction:column;gap:8px;}
+  .empty{text-align:center;padding:50px 20px;color:var(--muted);}
+  .empty .em-title{font-family:'Amiri',serif;font-size:20px;color:var(--ink);margin-bottom:6px;}
+
+  .item{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;transition:border-color .15s,transform .15s;
+  }
+  .item.open{border-color:var(--lapis-soft);}
+  .row{display:flex;align-items:center;gap:14px;padding:13px 16px;cursor:pointer;}
+  .row:hover{background:#FCFBF8;}
+
+  /* Rosette */
+  .rosette{width:46px;height:46px;flex:none;}
+  .rosette .ros-fill{fill:transparent;}
+  .rosette .ros-ring,.rosette .ros-ring2{fill:none;stroke-width:1.2;}
+  .rosette .ros-tick{stroke-width:1.1;}
+  .rosette .ros-num{font-family:'Amiri',serif;font-size:16px;font-weight:700;}
+  .rosette.is-not .ros-ring,.rosette.is-not .ros-ring2,.rosette.is-not .ros-tick{stroke:#D7DAD3;}
+  .rosette.is-not .ros-num{fill:var(--faint);}
+  .rosette.is-learning .ros-ring,.rosette.is-learning .ros-ring2,.rosette.is-learning .ros-tick{stroke:var(--lapis-soft);}
+  .rosette.is-learning .ros-fill{fill:var(--lapis-wash);}
+  .rosette.is-learning .ros-num{fill:var(--lapis);}
+  .rosette.is-mem .ros-ring,.rosette.is-mem .ros-ring2,.rosette.is-mem .ros-tick{stroke:var(--gold);}
+  .rosette.is-mem .ros-fill{fill:var(--gold-wash);}
+  .rosette.is-mem .ros-num{fill:#7A5E1E;}
+
+  .names{flex:1;min-width:0;}
+  .name-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .ar{font-family:'Amiri',serif;font-size:22px;line-height:1.2;color:var(--ink);}
+  .tr{font-weight:600;font-size:14.5px;color:var(--ink);}
+  .meta{font-size:12.5px;color:var(--muted);margin-top:2px;}
+  .strength-tag{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;white-space:nowrap;}
+  .strength-tag.strong{color:var(--jade);background:#E9F2EE;}
+  .strength-tag.needs{color:var(--amber);background:#F7EEDE;}
+
+  .rightcol{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none;text-align:right;}
+  .rev{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;}
+  .dot{width:7px;height:7px;border-radius:99px;flex:none;}
+  .dot.fresh{background:var(--jade);}
+  .dot.soon{background:var(--amber);}
+  .dot.over{background:var(--rubric);}
+  .dot.none{background:#D2D6CF;}
+  .rev.over{color:var(--rubric);font-weight:600;}
+  .chev{color:var(--faint);transition:transform .2s;flex:none;}
+  .item.open .chev{transform:rotate(180deg);}
+
+  /* Panel */
+  .panel-body{max-height:0;overflow:hidden;transition:max-height .28s ease;}
+  .item.open .panel-body{max-height:640px;}
+  .panel-inner{padding:4px 16px 18px;border-top:1px solid var(--line);}
+  .seg-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:16px 0 8px;}
+  .seg-label:first-child{margin-top:14px;}
+
+  .choices{display:flex;gap:7px;flex-wrap:wrap;}
+  .choice{
+    padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:#fff;
+    font-family:inherit;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .14s;
+  }
+  .choice:hover{border-color:var(--lapis-soft);}
+  .choice.sel[data-val="not-started"]{background:#EEF0F1;border-color:#D7DAD3;color:var(--ink);}
+  .choice.sel[data-val="learning"]{background:var(--lapis);border-color:var(--lapis);color:#fff;}
+  .choice.sel[data-val="memorized"]{background:var(--gold);border-color:var(--gold);color:#fff;}
+  .choice.sel[data-val="strong"]{background:var(--jade);border-color:var(--jade);color:#fff;}
+  .choice.sel[data-val="needs-work"]{background:var(--amber);border-color:var(--amber);color:#fff;}
+
+  .dates{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .field label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:6px;}
+  .field input[type=date]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-family:inherit;font-size:13.5px;color:var(--ink);background:#fff;outline:none;}
+  .field input[type=date]:focus{border-color:var(--lapis-soft);box-shadow:0 0 0 3px var(--lapis-wash);}
+
+  .revise-btn{
+    display:inline-flex;align-items:center;gap:7px;margin-top:10px;
+    padding:8px 14px;border:1px solid var(--jade);border-radius:9px;background:#fff;color:var(--jade);
+    font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .14s;
+  }
+  .revise-btn:hover{background:var(--jade);color:#fff;}
+
+  .ayat-input{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;
+    font-family:inherit;font-size:14px;color:var(--ink);background:#fff;outline:none;
+  }
+  .ayat-input:focus{border-color:var(--rubric);box-shadow:0 0 0 3px var(--rubric-wash);}
+  .ayat-hint{font-size:12px;color:var(--faint);margin-top:6px;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:7px;
+    background:var(--rubric-wash);color:var(--rubric);font-size:12.5px;font-weight:600;
+    font-variant-numeric:tabular-nums;border:1px solid #EFD9D5;
+  }
+  .chip svg{opacity:.7;}
+  .chip.bad{background:#FBEEEE;color:#8A2018;border-style:dashed;}
+
+  .notes-input{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;
+    font-family:inherit;font-size:13.5px;color:var(--ink);background:#fff;outline:none;resize:vertical;min-height:56px;line-height:1.45;
+  }
+  .notes-input:focus{border-color:var(--lapis-soft);box-shadow:0 0 0 3px var(--lapis-wash);}
+
+  /* Footer */
+  footer{margin-top:36px;text-align:center;font-size:12.5px;color:var(--faint);}
+  footer .actions{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:8px;}
+  footer button{background:none;border:none;font-family:inherit;font-size:12.5px;color:var(--lapis);cursor:pointer;padding:3px 8px;border-radius:6px;}
+  footer button:hover{background:var(--lapis-wash);}
+  footer .sep{color:var(--line);}
+  .saved-note{display:inline-flex;align-items:center;gap:6px;}
+  .saved-note .pulse{width:6px;height:6px;border-radius:99px;background:var(--jade);}
+
+  @media (max-width:560px){
+    .wrap{padding:28px 14px 70px;}
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .stat:nth-child(2){border-right:none;}
+    .stat:nth-child(1),.stat:nth-child(2){border-bottom:1px solid var(--line);}
+    .dates{grid-template-columns:1fr;}
+    .ar{font-size:20px;}
+    .rosette{width:42px;height:42px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important;}
+  }
+
+  .list .item{animation:rise .4s ease backwards;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Ḥifẓ Ledger</div>
+    <h1>Qur'an Revision Tracker</h1>
+    <div class="sub">a quiet record of what you've learned — and what to revisit</div>
+    <div class="ornament">
+      <span class="ln"></span>
+      <svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 1l2.4 5.6L19 9 13.4 11 11 17 8.6 11 3 9l5.6-2.4z" fill="none" stroke="#C6A964" stroke-width="1.1"/><circle cx="11" cy="11" r="1.4" fill="#A8842F"/></svg>
+      <span class="ln r"></span>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+  <div class="progress-wrap">
+    <div class="progress-meta"><span><b id="memCount">0</b> of 114 sūrahs memorized</span><span id="ayatCount">0 āyāt</span></div>
+    <div class="track"><div class="fill" id="fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="search" type="text" placeholder="Search by name or number…" autocomplete="off">
+    </div>
+    <select class="sort" id="sort">
+      <option value="number">Sūrah order</option>
+      <option value="overdue">Most overdue</option>
+      <option value="recent">Recently revised</option>
+      <option value="name">Name (A–Z)</option>
+    </select>
+  </div>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="schedule">
+    <button class="sched-toggle" id="schedToggle">
+      Review schedule
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="sched-body" id="schedBody">
+      <div class="sched-row">
+        <span class="tag"><span class="dot fresh"></span>Strong</span>
+        <span>sūrahs — review every</span>
+        <input type="number" id="strongDays" min="1" max="365" value="30">
+        <span>days</span>
+      </div>
+      <div class="sched-row">
+        <span class="tag"><span class="dot soon"></span>Needs work</span>
+        <span>— review every</span>
+        <input type="number" id="needsDays" min="1" max="365" value="7">
+        <span>days</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="list" id="list"></div>
+
+  <footer>
+    <span class="saved-note"><span class="pulse"></span>Saved automatically on this device</span>
+    <div class="actions">
+      <button id="exportBtn">Export backup</button><span class="sep">·</span>
+      <button id="importBtn">Import</button><span class="sep">·</span>
+      <button id="resetBtn">Reset</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+  </footer>
+</div>
+
+<script>
+// ---------- Data: 114 sūrahs [number, arabic, transliteration, english, ayat] ----------
+const SURAHS = [
+[1,"الفاتحة","Al-Fātiḥah","The Opening",7],[2,"البقرة","Al-Baqarah","The Cow",286],
+[3,"آل عمران","Āl ʿImrān","Family of Imran",200],[4,"النساء","An-Nisāʾ","The Women",176],
+[5,"المائدة","Al-Māʾidah","The Table Spread",120],[6,"الأنعام","Al-Anʿām","The Cattle",165],
+[7,"الأعراف","Al-Aʿrāf","The Heights",206],[8,"الأنفال","Al-Anfāl","The Spoils of War",75],
+[9,"التوبة","At-Tawbah","The Repentance",129],[10,"يونس","Yūnus","Jonah",109],
+[11,"هود","Hūd","Hud",123],[12,"يوسف","Yūsuf","Joseph",111],
+[13,"الرعد","Ar-Raʿd","The Thunder",43],[14,"إبراهيم","Ibrāhīm","Abraham",52],
+[15,"الحجر","Al-Ḥijr","The Rocky Tract",99],[16,"النحل","An-Naḥl","The Bee",128],
+[17,"الإسراء","Al-Isrāʾ","The Night Journey",111],[18,"الكهف","Al-Kahf","The Cave",110],
+[19,"مريم","Maryam","Mary",98],[20,"طه","Ṭā-Hā","Ta-Ha",135],
+[21,"الأنبياء","Al-Anbiyāʾ","The Prophets",112],[22,"الحج","Al-Ḥajj","The Pilgrimage",78],
+[23,"المؤمنون","Al-Muʾminūn","The Believers",118],[24,"النور","An-Nūr","The Light",64],
+[25,"الفرقان","Al-Furqān","The Criterion",77],[26,"الشعراء","Ash-Shuʿarāʾ","The Poets",227],
+[27,"النمل","An-Naml","The Ant",93],[28,"القصص","Al-Qaṣaṣ","The Stories",88],
+[29,"العنكبوت","Al-ʿAnkabūt","The Spider",69],[30,"الروم","Ar-Rūm","The Romans",60],
+[31,"لقمان","Luqmān","Luqman",34],[32,"السجدة","As-Sajdah","The Prostration",30],
+[33,"الأحزاب","Al-Aḥzāb","The Combined Forces",73],[34,"سبأ","Sabaʾ","Sheba",54],
+[35,"فاطر","Fāṭir","Originator",45],[36,"يس","Yā-Sīn","Ya-Sin",83],
+[37,"الصافات","Aṣ-Ṣāffāt","Those Who Set the Ranks",182],[38,"ص","Ṣād","Sad",88],
+[39,"الزمر","Az-Zumar","The Troops",75],[40,"غافر","Ghāfir","The Forgiver",85],
+[41,"فصلت","Fuṣṣilat","Explained in Detail",54],[42,"الشورى","Ash-Shūrā","The Consultation",53],
+[43,"الزخرف","Az-Zukhruf","The Ornaments of Gold",89],[44,"الدخان","Ad-Dukhān","The Smoke",59],
+[45,"الجاثية","Al-Jāthiyah","The Crouching",37],[46,"الأحقاف","Al-Aḥqāf","The Sandhills",35],
+[47,"محمد","Muḥammad","Muhammad",38],[48,"الفتح","Al-Fatḥ","The Victory",29],
+[49,"الحجرات","Al-Ḥujurāt","The Rooms",18],[50,"ق","Qāf","Qaf",45],
+[51,"الذاريات","Adh-Dhāriyāt","The Winnowing Winds",60],[52,"الطور","Aṭ-Ṭūr","The Mount",49],
+[53,"النجم","An-Najm","The Star",62],[54,"القمر","Al-Qamar","The Moon",55],
+[55,"الرحمن","Ar-Raḥmān","The Most Merciful",78],[56,"الواقعة","Al-Wāqiʿah","The Inevitable",96],
+[57,"الحديد","Al-Ḥadīd","The Iron",29],[58,"المجادلة","Al-Mujādilah","The Pleading Woman",22],
+[59,"الحشر","Al-Ḥashr","The Exile",24],[60,"الممتحنة","Al-Mumtaḥanah","She Who Is Tested",13],
+[61,"الصف","Aṣ-Ṣaff","The Ranks",14],[62,"الجمعة","Al-Jumuʿah","The Congregation",11],
+[63,"المنافقون","Al-Munāfiqūn","The Hypocrites",11],[64,"التغابن","At-Taghābun","Mutual Disillusion",18],
+[65,"الطلاق","Aṭ-Ṭalāq","The Divorce",12],[66,"التحريم","At-Taḥrīm","The Prohibition",12],
+[67,"الملك","Al-Mulk","The Sovereignty",30],[68,"القلم","Al-Qalam","The Pen",52],
+[69,"الحاقة","Al-Ḥāqqah","The Reality",52],[70,"المعارج","Al-Maʿārij","The Ascending Stairways",44],
+[71,"نوح","Nūḥ","Noah",28],[72,"الجن","Al-Jinn","The Jinn",28],
+[73,"المزمل","Al-Muzzammil","The Enshrouded One",20],[74,"المدثر","Al-Muddaththir","The Cloaked One",56],
+[75,"القيامة","Al-Qiyāmah","The Resurrection",40],[76,"الإنسان","Al-Insān","Man",31],
+[77,"المرسلات","Al-Mursalāt","The Emissaries",50],[78,"النبأ","An-Nabaʾ","The Tidings",40],
+[79,"النازعات","An-Nāziʿāt","Those Who Drag Forth",46],[80,"عبس","ʿAbasa","He Frowned",42],
+[81,"التكوير","At-Takwīr","The Overthrowing",29],[82,"الانفطار","Al-Infiṭār","The Cleaving",19],
+[83,"المطففين","Al-Muṭaffifīn","The Defrauding",36],[84,"الانشقاق","Al-Inshiqāq","The Sundering",25],
+[85,"البروج","Al-Burūj","The Constellations",22],[86,"الطارق","Aṭ-Ṭāriq","The Nightcomer",17],
+[87,"الأعلى","Al-Aʿlā","The Most High",19],[88,"الغاشية","Al-Ghāshiyah","The Overwhelming",26],
+[89,"الفجر","Al-Fajr","The Dawn",30],[90,"البلد","Al-Balad","The City",20],
+[91,"الشمس","Ash-Shams","The Sun",15],[92,"الليل","Al-Layl","The Night",21],
+[93,"الضحى","Aḍ-Ḍuḥā","The Morning Hours",11],[94,"الشرح","Ash-Sharḥ","The Relief",8],
+[95,"التين","At-Tīn","The Fig",8],[96,"العلق","Al-ʿAlaq","The Clot",19],
+[97,"القدر","Al-Qadr","The Decree",5],[98,"البينة","Al-Bayyinah","The Clear Proof",8],
+[99,"الزلزلة","Az-Zalzalah","The Earthquake",8],[100,"العاديات","Al-ʿĀdiyāt","The Courser",11],
+[101,"القارعة","Al-Qāriʿah","The Calamity",11],[102,"التكاثر","At-Takāthur","Rivalry in Increase",8],
+[103,"العصر","Al-ʿAṣr","The Declining Day",3],[104,"الهمزة","Al-Humazah","The Traducer",9],
+[105,"الفيل","Al-Fīl","The Elephant",5],[106,"قريش","Quraysh","Quraysh",4],
+[107,"الماعون","Al-Māʿūn","The Small Kindnesses",7],[108,"الكوثر","Al-Kawthar","Abundance",3],
+[109,"الكافرون","Al-Kāfirūn","The Disbelievers",6],[110,"النصر","An-Naṣr","The Divine Support",3],
+[111,"المسد","Al-Masad","The Palm Fiber",5],[112,"الإخلاص","Al-Ikhlāṣ","Sincerity",4],
+[113,"الفلق","Al-Falaq","The Daybreak",5],[114,"الناس","An-Nās","Mankind",6]
+];
+const TOTAL_AYAT = SURAHS.reduce((s,x)=>s+x[4],0);
+
+// ---------- Storage ----------
+const DATA_KEY="quran-tracker-data-v1";
+const SETTINGS_KEY="quran-tracker-settings-v1";
+// Universal storage: uses Claude's store when inside Claude, the phone's own
+// on-device storage once installed, and falls back to memory if neither exists.
+const _mem={};
+function _lsOK(){try{const k="__hifz_test";localStorage.setItem(k,"1");localStorage.removeItem(k);return true;}catch(e){return false;}}
+const HAS_LS=_lsOK();
+const store={
+  async get(k){
+    try{if(window.storage){const r=await window.storage.get(k);return r?r.value:null;}}catch(e){}
+    if(HAS_LS){try{return localStorage.getItem(k);}catch(e){}}
+    return (k in _mem)?_mem[k]:null;
+  },
+  async set(k,v){
+    try{if(window.storage){await window.storage.set(k,v);return;}}catch(e){}
+    if(HAS_LS){try{localStorage.setItem(k,v);return;}catch(e){}}
+    _mem[k]=v;
+  },
+  async del(k){
+    try{if(window.storage){await window.storage.delete(k);return;}}catch(e){}
+    if(HAS_LS){try{localStorage.removeItem(k);return;}catch(e){}}
+    delete _mem[k];
+  }
+};
+function safeParse(s,f){try{return JSON.parse(s);}catch(e){return f;}}
+
+// ---------- State ----------
+const state={
+  records:{},               // {num:{status,strength,memorized,revised,weak,notes}}
+  settings:{strongDays:30,needsDays:7},
+  filter:"all",
+  sort:"number",
+  query:"",
+  expanded:new Set()
+};
+function defaultRec(){return{status:"not-started",strength:null,memorized:"",revised:"",weak:"",notes:""};}
+function rec(n){return state.records[n]||defaultRec();}
+
+let saveTimer=null;
+function saveData(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>store.set(DATA_KEY,JSON.stringify(state.records)),250);}
+function saveSettings(){store.set(SETTINGS_KEY,JSON.stringify(state.settings));}
+
+// ---------- Date helpers ----------
+function todayStr(){const d=new Date();const o=d.getTimezoneOffset();return new Date(d-o*60000).toISOString().slice(0,10);}
+function daysSince(ds){if(!ds)return null;const a=new Date(ds+"T00:00:00");const b=new Date(todayStr()+"T00:00:00");return Math.round((b-a)/86400000);}
+function relative(ds){
+  const d=daysSince(ds);
+  if(d===null)return "never revised";
+  if(d<0)return "scheduled";
+  if(d===0)return "revised today";
+  if(d===1)return "revised yesterday";
+  if(d<14)return "revised "+d+" days ago";
+  if(d<60)return "revised "+Math.round(d/7)+" weeks ago";
+  return "revised "+Math.round(d/30)+" months ago";
+}
+function threshold(r){return r.strength==="strong"?state.settings.strongDays:state.settings.needsDays;}
+function isActive(r){return r.status==="memorized"||r.status==="learning";}
+function isDue(r){if(!isActive(r))return false;if(!r.revised)return true;return daysSince(r.revised)>threshold(r);}
+function revState(r){
+  if(!isActive(r))return"none";
+  if(!r.revised)return"over";
+  const d=daysSince(r.revised),t=threshold(r);
+  if(d<=t)return"fresh";
+  if(d<=t*2)return"soon";
+  return"over";
+}
+
+// ---------- Ayah parsing ----------
+function parseAyat(str,max){
+  if(!str)return[];
+  return str.split(/[,،]/).map(t=>t.trim()).filter(Boolean).map(t=>{
+    const m=t.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+    if(m){const a=+m[1],b=+m[2];const ok=a>=1&&b<=max&&a<=b;return{label:a+"–"+b,ok};}
+    const s=t.match(/^(\d+)$/);
+    if(s){const a=+s[1];return{label:String(a),ok:a>=1&&a<=max};}
+    return{label:t,ok:false};
+  });
+}
+function chipsHTML(str,max){
+  const parts=parseAyat(str,max);
+  if(!parts.length)return"";
+  const ico='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3l2.5 5.5L20 9l-5.5 2.5L12 17l-2.5-5.5L4 9l5.5-.5z"/></svg>';
+  return '<div class="chips">'+parts.map(p=>'<span class="chip'+(p.ok?'':' bad')+'">'+ico+'āyah '+p.label+'</span>').join('')+'</div>';
+}
+
+// ---------- Rosette ----------
+function rosette(n,status){
+  const cls=status==="memorized"?"is-mem":status==="learning"?"is-learning":"is-not";
+  let ticks="";
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;const r1=15,r2=20.5,cx=24,cy=24;
+    ticks+='<line class="ros-tick" x1="'+(cx+r1*Math.cos(a)).toFixed(1)+'" y1="'+(cy+r1*Math.sin(a)).toFixed(1)+'" x2="'+(cx+r2*Math.cos(a)).toFixed(1)+'" y2="'+(cy+r2*Math.sin(a)).toFixed(1)+'"/>';}
+  return '<svg class="rosette '+cls+'" viewBox="0 0 48 48">'+
+    '<circle class="ros-fill" cx="24" cy="24" r="20.5"/>'+
+    '<circle class="ros-ring" cx="24" cy="24" r="20.5"/>'+
+    '<circle class="ros-ring2" cx="24" cy="24" r="15"/>'+ticks+
+    '<text class="ros-num" x="24" y="24.5" text-anchor="middle" dominant-baseline="central">'+n+'</text></svg>';
+}
+
+// ---------- Filters ----------
+const FILTERS=[
+  ["all","All"],["memorized","Memorized"],["learning","Learning"],
+  ["not-started","Not started"],["needs-work","Needs work"],["due","Due now"]
+];
+function matchesFilter(r,f){
+  switch(f){
+    case"memorized":return r.status==="memorized";
+    case"learning":return r.status==="learning";
+    case"not-started":return r.status==="not-started";
+    case"needs-work":return r.strength==="needs-work"&&isActive(r);
+    case"due":return isDue(r);
+    default:return true;
+  }
+}
+
+// ---------- Rendering ----------
+function visibleSurahs(){
+  let arr=SURAHS.filter(s=>matchesFilter(rec(s[0]),state.filter));
+  const q=state.query.trim().toLowerCase();
+  if(q){arr=arr.filter(s=>String(s[0])===q||s[2].toLowerCase().includes(q)||s[3].toLowerCase().includes(q)||s[1].includes(state.query.trim()));}
+  const sort=state.sort;
+  arr.sort((A,B)=>{
+    const ra=rec(A[0]),rb=rec(B[0]);
+    if(sort==="name")return A[2].localeCompare(B[2]);
+    if(sort==="recent"){
+      const da=ra.revised?daysSince(ra.revised):Infinity, db=rb.revised?daysSince(rb.revised):Infinity;
+      return da-db;
+    }
+    if(sort==="overdue"){
+      const sc=r=>{if(!isActive(r))return -1e9;if(!r.revised)return 1e8;return daysSince(r.revised)-threshold(r);};
+      return sc(rb)-sc(ra);
+    }
+    return A[0]-B[0];
+  });
+  return arr;
+}
+
+function renderStats(){
+  const recs=SURAHS.map(s=>rec(s[0]));
+  const mem=recs.filter(r=>r.status==="memorized").length;
+  const strong=recs.filter(r=>isActive(r)&&r.strength==="strong").length;
+  const needs=recs.filter(r=>isActive(r)&&r.strength==="needs-work").length;
+  const due=recs.filter(r=>isDue(r)).length;
+  const ayat=SURAHS.filter(s=>rec(s[0]).status==="memorized").reduce((a,s)=>a+s[4],0);
+  document.getElementById("stats").innerHTML=
+    '<div class="stat"><div class="num">'+mem+'</div><div class="lbl">Memorized</div></div>'+
+    '<div class="stat is-strong"><div class="num">'+strong+'</div><div class="lbl">Strong</div></div>'+
+    '<div class="stat is-needs"><div class="num">'+needs+'</div><div class="lbl">Needs work</div></div>'+
+    '<div class="stat is-due"><div class="num">'+due+'</div><div class="lbl">Due now</div></div>';
+  document.getElementById("memCount").textContent=mem;
+  document.getElementById("ayatCount").textContent=ayat.toLocaleString()+" of "+TOTAL_AYAT.toLocaleString()+" āyāt";
+  document.getElementById("fill").style.width=(ayat/TOTAL_AYAT*100).toFixed(1)+"%";
+}
+
+function renderFilters(){
+  const counts={};
+  FILTERS.forEach(([k])=>counts[k]=SURAHS.filter(s=>matchesFilter(rec(s[0]),k)).length);
+  document.getElementById("filters").innerHTML=FILTERS.map(([k,label])=>
+    '<button class="pill'+(state.filter===k?' active':'')+'" data-filter="'+k+'">'+label+'<span class="c">'+counts[k]+'</span></button>'
+  ).join('');
+}
+
+function itemHTML(s){
+  const [n,ar,tr,en,ayat]=s;
+  const r=rec(n);
+  const open=state.expanded.has(n);
+  const rev=revState(r);
+  const dotCls=rev;
+  const revLabel=relative(r.revised);
+  const strengthTag=isActive(r)&&r.strength?
+    '<span class="strength-tag '+(r.strength==="strong"?"strong":"needs")+'">'+(r.strength==="strong"?"Strong":"Needs work")+'</span>':'';
+
+  let panel='';
+  if(open){
+    panel=
+    '<div class="seg-label">Status</div>'+
+    '<div class="choices" data-group="status" data-surah="'+n+'">'+
+      '<button class="choice'+(r.status==="not-started"?" sel":"")+'" data-val="not-started">Not started</button>'+
+      '<button class="choice'+(r.status==="learning"?" sel":"")+'" data-val="learning">Learning</button>'+
+      '<button class="choice'+(r.status==="memorized"?" sel":"")+'" data-val="memorized">Memorized</button>'+
+    '</div>';
+
+    if(isActive(r)){
+      panel+=
+      '<div class="seg-label">How solid is it?</div>'+
+      '<div class="choices" data-group="strength" data-surah="'+n+'">'+
+        '<button class="choice'+(r.strength==="strong"?" sel":"")+'" data-val="strong">Strong</button>'+
+        '<button class="choice'+(r.strength==="needs-work"?" sel":"")+'" data-val="needs-work">Needs work</button>'+
+      '</div>'+
+
+      '<div class="dates" style="margin-top:16px">'+
+        '<div class="field"><label>Date memorized</label><input type="date" data-field="memorized" data-surah="'+n+'" value="'+(r.memorized||"")+'"></div>'+
+        '<div class="field"><label>Last revised</label><input type="date" data-field="revised" data-surah="'+n+'" value="'+(r.revised||"")+'"></div>'+
+      '</div>'+
+      '<button class="revise-btn" data-action="revised" data-surah="'+n+'">'+
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg>Mark revised today</button>'+
+
+      '<div class="seg-label">Āyāt that still need work</div>'+
+      '<input class="ayat-input" data-field="weak" data-surah="'+n+'" value="'+(r.weak||"").replace(/"/g,"&quot;")+'" placeholder="e.g.  12-15, 23, 40-42">'+
+      '<div class="ayat-hint">This sūrah has '+ayat+' āyāt. Use commas for single āyāt and a dash for ranges.</div>'+
+      '<div id="chips-'+n+'">'+chipsHTML(r.weak,ayat)+'</div>'+
+
+      '<div class="seg-label">Notes</div>'+
+      '<textarea class="notes-input" data-field="notes" data-surah="'+n+'" placeholder="Anything to remember — a tricky transition, similar verses, a tune…">'+(r.notes||"")+'</textarea>';
+    }
+  }
+
+  return '<div class="item'+(open?" open":"")+'" data-item="'+n+'">'+
+    '<div class="row" data-toggle="'+n+'">'+
+      rosette(n,r.status)+
+      '<div class="names"><div class="name-top"><span class="ar" dir="rtl">'+ar+'</span><span class="tr">'+tr+'</span>'+strengthTag+'</div>'+
+        '<div class="meta">'+en+' · '+ayat+' āyāt</div></div>'+
+      '<div class="rightcol">'+
+        (isActive(r)?'<span class="rev '+(rev==="over"?"over":"")+'"><span class="dot '+dotCls+'"></span>'+revLabel+'</span>':'<span class="rev"><span class="dot none"></span>not started</span>')+
+      '</div>'+
+      '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>'+
+    '</div>'+
+    '<div class="panel-body"><div class="panel-inner">'+panel+'</div></div>'+
+  '</div>';
+}
+
+function renderList(){
+  const arr=visibleSurahs();
+  const el=document.getElementById("list");
+  if(!arr.length){
+    el.innerHTML='<div class="empty"><div class="em-title">Nothing here yet</div><div>No sūrahs match this view. Try another filter or clear your search.</div></div>';
+    return;
+  }
+  el.innerHTML=arr.map(itemHTML).join('');
+}
+
+function renderAll(){renderStats();renderFilters();renderList();}
+
+// ---------- Mutations ----------
+function update(n,changes){
+  const cur=state.records[n]?Object.assign({},state.records[n]):defaultRec();
+  Object.assign(cur,changes);
+  state.records[n]=cur;
+  saveData();
+}
+
+// ---------- Events: list (delegated) ----------
+const list=document.getElementById("list");
+list.addEventListener("click",e=>{
+  const toggle=e.target.closest("[data-toggle]");
+  const choice=e.target.closest(".choice");
+  const action=e.target.closest("[data-action]");
+
+  if(action){
+    const n=+action.dataset.surah;
+    update(n,{revised:todayStr()});
+    renderStats();renderList();return;
+  }
+  if(choice){
+    const group=choice.closest("[data-group]");
+    const n=+group.dataset.surah, val=choice.dataset.val, type=group.dataset.group;
+    if(type==="status"){
+      const ch={status:val};
+      if(val==="memorized"&&!rec(n).memorized)ch.memorized=todayStr();
+      if(val==="not-started"){ch.strength=null;}
+      update(n,ch);
+    }else{
+      update(n,{strength:rec(n).strength===val?null:val});
+    }
+    renderStats();renderFilters();renderList();return;
+  }
+  if(toggle){
+    const n=+toggle.dataset.toggle;
+    if(state.expanded.has(n))state.expanded.delete(n);else state.expanded.add(n);
+    renderList();
+  }
+});
+
+list.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.field==="weak"){
+    const n=+t.dataset.surah;
+    update(n,{weak:t.value});
+    const max=SURAHS[n-1][4];
+    const c=document.getElementById("chips-"+n);
+    if(c)c.innerHTML=chipsHTML(t.value,max);
+  }else if(t.dataset.field==="notes"){
+    update(+t.dataset.surah,{notes:t.value});
+  }
+});
+
+list.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.field==="memorized"||t.dataset.field==="revised"){
+    update(+t.dataset.surah,{[t.dataset.field]:t.value});
+    renderStats();renderList();
+  }
+});
+
+// ---------- Events: toolbar ----------
+document.getElementById("search").addEventListener("input",e=>{state.query=e.target.value;renderList();});
+document.getElementById("sort").addEventListener("change",e=>{state.sort=e.target.value;renderList();});
+document.getElementById("filters").addEventListener("click",e=>{
+  const p=e.target.closest("[data-filter]");if(!p)return;
+  state.filter=p.dataset.filter;renderFilters();renderList();
+});
+
+// schedule
+const schedToggle=document.getElementById("schedToggle"),schedBody=document.getElementById("schedBody");
+schedToggle.addEventListener("click",()=>{schedToggle.classList.toggle("open");schedBody.classList.toggle("open");});
+document.getElementById("strongDays").addEventListener("change",e=>{const v=Math.max(1,Math.min(365,+e.target.value||30));e.target.value=v;state.settings.strongDays=v;saveSettings();renderStats();renderFilters();renderList();});
+document.getElementById("needsDays").addEventListener("change",e=>{const v=Math.max(1,Math.min(365,+e.target.value||7));e.target.value=v;state.settings.needsDays=v;saveSettings();renderStats();renderFilters();renderList();});
+
+// ---------- Data management ----------
+document.getElementById("exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({records:state.records,settings:state.settings,exported:new Date().toISOString()},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="quran-tracker-backup-"+todayStr()+".json";a.click();URL.revokeObjectURL(a.href);
+});
+document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const data=safeParse(reader.result,null);
+    if(!data||!data.records){alert("That file doesn't look like a tracker backup.");return;}
+    state.records=data.records;
+    if(data.settings)state.settings=Object.assign(state.settings,data.settings);
+    document.getElementById("strongDays").value=state.settings.strongDays;
+    document.getElementById("needsDays").value=state.settings.needsDays;
+    saveData();saveSettings();renderAll();
+  };
+  reader.readAsText(f);e.target.value="";
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(!confirm("Reset all progress? This clears every sūrah's status on this device and can't be undone. Consider exporting a backup first."))return;
+  state.records={};state.expanded.clear();saveData();renderAll();
+});
+
+// ---------- Init ----------
+// ---------- Installable app icon + manifest (generated at runtime) ----------
+function makeIcon(size){
+  const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,size,size);g.addColorStop(0,'#21477A');g.addColorStop(1,'#142E56');
+  x.fillStyle=g;x.fillRect(0,0,size,size);
+  const cx=size/2,cy=size/2,R=size*0.33;
+  x.strokeStyle='#CBA969';x.lineCap='round';x.lineWidth=size*0.013;
+  x.beginPath();x.arc(cx,cy,R,0,Math.PI*2);x.stroke();
+  x.beginPath();x.arc(cx,cy,R*0.72,0,Math.PI*2);x.stroke();
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;x.beginPath();x.moveTo(cx+Math.cos(a)*R*0.72,cy+Math.sin(a)*R*0.72);x.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);x.stroke();}
+  function star(rO,rI,pts,rot){x.beginPath();for(let i=0;i<pts*2;i++){const r=i%2?rI:rO;const a=rot+i*Math.PI/pts;const px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;i?x.lineTo(px,py):x.moveTo(px,py);}x.closePath();}
+  star(R*0.54,R*0.22,8,-Math.PI/2);
+  x.fillStyle='#D9BD80';x.fill();
+  x.fillStyle='#1B3C68';x.beginPath();x.arc(cx,cy,R*0.1,0,Math.PI*2);x.fill();
+  return c.toDataURL('image/png');
+}
+function installMeta(){
+  let icon;try{icon=makeIcon(512);}catch(e){return;}
+  const add=(rel,href,sizes)=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(sizes)l.sizes=sizes;document.head.appendChild(l);};
+  add('apple-touch-icon',icon);
+  add('icon',icon,'512x512');
+  try{
+    const manifest={name:"Qur'an Revision Tracker",short_name:"Hifz",start_url:location.href,scope:".",display:"standalone",orientation:"portrait",background_color:"#FBFAF7",theme_color:"#1C3F6E",icons:[{src:icon,sizes:"512x512",type:"image/png",purpose:"any maskable"}]};
+    const blob=new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'});
+    add('manifest',URL.createObjectURL(blob));
+  }catch(e){}
+}
+
+async function init(){
+  const d=await store.get(DATA_KEY);
+  state.records=d?safeParse(d,{}):{};
+  const s=await store.get(SETTINGS_KEY);
+  if(s){const ps=safeParse(s,{});state.settings=Object.assign(state.settings,ps);}
+  document.getElementById("strongDays").value=state.settings.strongDays;
+  document.getElementById("needsDays").value=state.settings.needsDays;
+  renderAll();
+}
+installMeta();
+init();
+</script>
+</body>
+</html>
